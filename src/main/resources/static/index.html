@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CyberClub — Учет игровых зон</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="login-view" class="centered-box">
+    <div class="card login-card">
+        <h1>CyberClub</h1>
+        <p class="muted">Вход в систему учета компьютерного клуба</p>
+        <form id="login-form">
+            <label>Логин
+                <input type="text" id="login-username" required placeholder="admin или operator">
+            </label>
+            <label>Пароль
+                <input type="password" id="login-password" required placeholder="Пароль">
+            </label>
+            <button type="submit" class="btn primary full">Войти</button>
+        </form>
+        <div id="login-error" class="error-box hidden"></div>
+        <div class="hint">
+            Тест: <b>admin / admin123</b> (админ) или <b>operator / oper123</b> (оператор)
+        </div>
+    </div>
+</div>
+
+<div id="app-view" class="hidden">
+    <header class="topbar">
+        <div class="brand">CyberClub <span class="badge">Java SE + JDBC + H2</span></div>
+        <div class="user-info">
+            <span id="current-user"></span>
+            <button id="logout-btn" class="btn secondary">Выйти</button>
+        </div>
+    </header>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <main class="container">
+        <nav class="tabs">
+            <button class="tab active" data-tab="sessions">Игровые сессии</button>
+            <button class="tab" data-tab="workstations">Игровые места</button>
+            <button class="tab" data-tab="tariffs">Тарифы</button>
+            <button class="tab" data-tab="zones">Игровые зоны</button>
+        </nav>
+
+        <!-- SESSIONS TAB -->
+        <section id="tab-sessions" class="tab-content">
+            <div class="card">
+                <h2>Новая игровая сессия</h2>
+                <form id="session-form" class="grid-form">
+                    <label>Игровое место
+                        <select id="s-workstation" required></select>
+                    </label>
+                    <label>Тариф
+                        <select id="s-tariff" required></select>
+                    </label>
+                    <label>Клиент
+                        <input type="text" id="s-client" placeholder="Имя клиента" required>
+                    </label>
+                    <label>Начало сессии
+                        <input type="datetime-local" id="s-start" required>
+                    </label>
+                    <label>Окончание сессии
+                        <input type="datetime-local" id="s-end" required>
+                    </label>
+                    <label>Статус оплаты
+                        <select id="s-payment">
+                            <option value="PAID">Оплачено (PAID)</option>
+                            <option value="UNPAID">Не оплачено (UNPAID)</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="btn primary align-end">Создать сессию</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Список сессий (поиск и фильтрация SQL)</h2>
+                <div class="filters">
+                    <input type="text" id="f-search" placeholder="Поиск: клиент, место, тариф...">
+                    <select id="f-zone"><option value="">Все зоны</option></select>
+                    <select id="f-tariff"><option value="">Все тарифы</option></select>
+                    <select id="f-payment">
+                        <option value="">Любая оплата</option>
+                        <option value="PAID">Оплачено</option>
+                        <option value="UNPAID">Не оплачено</option>
+                    </select>
+                    <select id="f-sort">
+                        <option value="start_desc">Сначала новые</option>
+                        <option value="end_asc">По окончанию</option>
+                        <option value="cost_desc">По стоимости</option>
+                        <option value="seat_asc">По номеру места</option>
+                    </select>
+                    <button id="f-apply" class="btn secondary">Найти</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Место / Зона</th>
+                            <th>Клиент</th>
+                            <th>Тариф</th>
+                            <th>Интервал</th>
+                            <th>Осталось</th>
+                            <th>Сумма (BYN)</th>
+                            <th>Оплата</th>
+                            <th>Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody id="sessions-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- WORKSTATIONS TAB -->
+        <section id="tab-workstations" class="tab-content hidden">
+            <div class="card admin-only">
+                <h2>Добавить игровое место</h2>
+                <form id="ws-form" class="grid-form">
+                    <label>Игровая зона
+                        <select id="ws-zone" required></select>
+                    </label>
+                    <label>Номер места (латиница/цифры)
+                        <input type="text" id="ws-seat" placeholder="Например, PC-04" required>
+                    </label>
+                    <label>Конфигурация ПК
+                        <input type="text" id="ws-specs" placeholder="RTX 4060 / 240Hz" required>
+                    </label>
+                    <button type="submit" class="btn primary align-end">Добавить место</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Игровые места</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Номер места</th>
+                            <th>Зона</th>
+                            <th>Конфигурация</th>
+                            <th>Статус</th>
+                            <th class="admin-only">Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody id="workstations-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TARIFFS TAB -->
+        <section id="tab-tariffs" class="tab-content hidden">
+            <div class="card admin-only">
+                <h2>Добавить тариф</h2>
+                <form id="tariff-form" class="grid-form">
+                    <label>Название тарифа
+                        <input type="text" id="t-name" placeholder="Например, Вечерний" required>
+                    </label>
+                    <label>Цена за час (BYN)
+                        <input type="number" step="0.01" id="t-rate" placeholder="7.50" required>
+                    </label>
+                    <label>Описание
+                        <input type="text" id="t-desc" placeholder="Описание тарифа">
+                    </label>
+                    <button type="submit" class="btn primary align-end">Добавить тариф</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Тарифы клуба</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Цена (BYN/ч)</th>
+                            <th>Описание</th>
+                            <th class="admin-only">Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody id="tariffs-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ZONES TAB -->
+        <section id="tab-zones" class="tab-content hidden">
+            <div class="card admin-only">
+                <h2>Добавить игровую зону</h2>
+                <form id="zone-form" class="grid-form">
+                    <label>Название зоны
+                        <input type="text" id="z-name" placeholder="Например, Console" required>
+                    </label>
+                    <label>Описание
+                        <input type="text" id="z-desc" placeholder="Описание зоны">
+                    </label>
+                    <button type="submit" class="btn primary align-end">Добавить зону</button>
+                </form>
+            </div>
+            <div class="card">
+                <h2>Игровые зоны</h2>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Название</th>
+                            <th>Описание</th>
+                            <th class="admin-only">Действия</th>
+                        </tr>
+                        </thead>
+                        <tbody id="zones-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>
