@@ -1,0 +1,4 @@
+db.url=jdbc:h2:file:./data/cyberclub;AUTO_SERVER=TRUE
+db.user=sa
+db.password=
+server.port=8080
